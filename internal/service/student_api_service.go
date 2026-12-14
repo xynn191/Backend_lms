@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"time"
 
 	"github.com/xynn191/Backend_lms/internal/models"
 	"github.com/xynn191/Backend_lms/internal/repository"
@@ -113,7 +114,15 @@ func (s *studentApiService) GetAssessmentByID(userID string, id uint) (*reposito
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetAssessmentByID(st.ClassID, st.ID, id)
+	item, err := s.repo.GetAssessmentByID(st.ClassID, st.ID, id)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	if item.Submission == nil && (now.Before(item.StartTime) || now.After(item.EndTime)) {
+		item.Questions = []models.AssessmentQuestion{}
+	}
+	return item, nil
 }
 
 func (s *studentApiService) SubmitAssessment(userID string, assessmentID uint, req *SubmitAssessmentRequest) (*models.AssessmentSubmission, error) {

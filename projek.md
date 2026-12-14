@@ -276,5 +276,20 @@ Menggunakan arsitektur berlapis (**Clean Architecture**): Handler â†’ Service â†
 
 ---
 
+### [SELESAI] Pengetatan Guard Jadwal Assessment Siswa (`GetAssessmentByID`)
+- [x] `internal/service/student_api_service.go`:
+  - Pada `GetAssessmentByID`: apabila siswa belum mengumpulkan (`item.Submission == nil`) dan waktu saat ini di luar jendela jadwal aktif (`now.Before(item.StartTime) || now.After(item.EndTime)`), array `Questions` dikosongkan (`[]models.Question{}`) agar butir soal & pilihan jawaban tidak terekspos lewat payload JSON di luar jadwal.
+  - `SubmitAssessment` tetap memvalidasi jadwal aktif pada layer repository.
+
+---
+
+### [SELESAI] Security Hardening (HttpOnly Cookie, Proteksi Upload, Rate Limit & CORS)
+- [x] `internal/config/config.go`: Menambahkan `CORSAllowedOrigins` (`CORS_ALLOWED_ORIGINS`) dan `CookieSecure` (`COOKIE_SECURE`), serta mempertahankan perilaku `JWT_SECRET` (memakai env jika diisi, tetap berjalan dengan fallback bila kosong).
+- [x] `internal/handler/auth_handler.go` & `internal/middleware/auth_middleware.go`: Menyetel cookie `veyora_token` (`HttpOnly`, `SameSite=Lax`) pada `Login`, menambahkan `POST /api/auth/logout`, dan mendukung autentikasi via header `Authorization: Bearer ...` maupun cookie `veyora_token`.
+- [x] `internal/handler/upload_handler.go` & `internal/router/router.go`: Menambahkan `http.MaxBytesReader` dan validasi MIME nyata (`http.DetectContentType`), mengganti `r.Static("/uploads", ...)` dengan route `GET /uploads/:filename` yang dilindungi `AuthRequired` + `filepath.Base`.
+- [x] `internal/middleware/security_middleware.go`: Menambahkan `SecurityHeaders()` (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), `LoginRateLimit` (10 request/menit per IP pada `POST /api/auth/login`), dan `Access-Control-Allow-Credentials: true` pada CORS.
+
+---
+
 ## Verifikasi Kualitas
 - Build Check: `go build ./...` -> **0 Error (Exit Code 0)**

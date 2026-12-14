@@ -2,6 +2,7 @@ package router
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xynn191/Backend_lms/internal/config"
@@ -16,10 +17,10 @@ import (
 func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	r := gin.Default()
 	_ = r.SetTrustedProxies(nil)
-	r.Use(cors())
+	r.Use(middleware.SecurityHeaders())
+	r.Use(cors(cfg.CORSAllowedOrigins))
 
-	// Static route for file uploads
-	r.Static("/uploads", "./uploads")
+	// Static route for file uploads (removed public r.Static; served via AuthRequired route below)
 
 	// Dependency injection
 	authRepo := repository.NewAuthRepository(db)
@@ -44,7 +45,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	studentApiSvc := service.NewStudentApiService(studentApiRepo)
 	monitoringSvc := service.NewMonitoringService(monitoringRepo)
 
-	authH := handler.NewAuthHandler(authSvc)
+	authH := handler.NewAuthHandler(authSvc, cfg)
 	adminH := handler.NewAdminHandler(adminSvc)
 	majorH := handler.NewMajorHandler(majorSvc)
 	classH := handler.NewClassHandler(classSvc)
@@ -56,12 +57,16 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	monitoringH := handler.NewMonitoringHandler(monitoringSvc)
 	uploadH := handler.NewUploadHandler()
 
+	// Protected static route for file uploads
+	r.GET("/uploads/:filename", middleware.AuthRequired(cfg.JWTSecret), uploadH.ServeUpload)
+
 	api := r.Group("/api")
 
 	// ── Public Routes ──────────────────────────────────────────────────────────
 	auth := api.Group("/auth")
 	{
-		auth.POST("/login", authH.Login)
+		auth.POST("/login", middleware.LoginRateLimit(10, time.Minute), authH.Login)
+		auth.POST("/logout", authH.Logout)
 	}
 
 	// ── Protected Routes (All authenticated users) ──────────────────────────────
@@ -241,13 +246,20 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	return r
 }
 
-func cors() gin.HandlerFunc {
+func cors(allowedOrigins []string) gin.HandlerFunc {
+	allowedSet := make(map[string]bool, len(allowedOrigins))
+	for _, o := range allowedOrigins {
+		allowedSet[o] = true
+	}
+
 	return func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
-		if origin == "http://localhost:3000" || origin == "http://127.0.0.1:3000" {
+		if allowedSet[origin] {
 			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS")
 			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			c.Header("Vary", "Origin")
 		}
 
 		if c.Request.Method == http.MethodOptions {
