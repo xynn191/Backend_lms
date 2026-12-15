@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+server
+veyora-server
+uploads/
+*.db
+*.sqlite

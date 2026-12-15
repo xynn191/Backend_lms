@@ -291,5 +291,11 @@ Menggunakan arsitektur berlapis (**Clean Architecture**): Handler → Service �
 
 ---
 
+### [SELESAI] Dukungan Database Supabase (PostgreSQL) & Kesiapan Deploy Gratis
+- [x] `go.mod`, `internal/config/config.go`, `main.go`: Menambahkan `gorm.io/driver/postgres` (`PreferSimpleProtocol: true` untuk Supabase PgBouncer Transaction Pooler), deteksi otomatis `DATABASE_URL` / `POSTGRES_URL` / `DB_DRIVER=postgres`, serta fallback `APP_PORT` → `PORT` untuk Koyeb/Render sambil mempertahankan kompatibilitas penuh MySQL lokal.
+- [x] `Dockerfile`, `.dockerignore`, `.env.example`: Menyiapkan image container multi-stage ringan (`golang:1.26-alpine` → `alpine:3.21`) beserta panduan env untuk deployment ke **Koyeb/Render + Supabase + Vercel**.
+
+---
+
 ## Verifikasi Kualitas
 - Build Check: `go build ./...` -> **0 Error (Exit Code 0)**
